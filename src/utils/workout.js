@@ -54,6 +54,7 @@ export function loadStoredWorkoutDraft() {
 
     return {
       ...draft,
+      saveId: draft.saveId || createSaveId(),
       exercises: syncWorkoutDraftExercises(draft.exercises, template)
     }
   } catch {
@@ -110,8 +111,14 @@ export function buildWorkoutItems(workout) {
     }))
 }
 
+function createSaveId() {
+  const bytes = globalThis.crypto?.getRandomValues(new Uint8Array(16))
+  return bytes && Array.from(bytes, byte => byte.toString(16).padStart(2, '0')).join('')
+}
+
 export const createWorkoutDraft = (workout, basedOnWorkoutId = null) => ({
   workoutName: workout.name,
+  saveId: createSaveId(),
   basedOnWorkoutId,
   workoutMode: 'standard',
   recovery: 'Good',

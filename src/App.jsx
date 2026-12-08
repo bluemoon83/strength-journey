@@ -1,6 +1,7 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react'
 import { Activity, AlertTriangle, BarChart3, CheckCircle2, Dumbbell, Home, LoaderCircle, RefreshCw, Settings as SettingsIcon } from 'lucide-react'
 import { supabase, supabaseConfigError } from './supabase'
+import { isHomeAssistant, requestHomeAssistant } from './homeAssistant'
 import { profile } from './seed'
 import Dashboard from './components/Dashboard'
 import Workout from './components/Workout'
@@ -22,13 +23,15 @@ import { chooseProfileId } from './utils/profile'
 import { buildCloudWorkoutSets } from './utils/cloudPayload'
 import { createRestorePlan } from './utils/backup'
 
+const storageName = isHomeAssistant ? 'Home Assistant' : 'Supabase'
+
 export default function App() {
   const [tab, setTab] = useState('home')
   const [workouts, setWorkouts] = useState([])
   const [body, setBody] = useState([])
   const [cloudState, setCloudState] = useState({
     status: 'loading',
-    message: 'Loading workout history from Supabase...'
+    message: `Loading workout history from ${storageName}...`
   })
   const [workoutDraft, setWorkoutDraft] = useState(loadStoredWorkoutDraft)
   const loadRequestId = useRef(0)
@@ -137,9 +140,22 @@ export default function App() {
       setCloudState({
         status: 'loading',
         message: hasLoadedCloudData.current
-          ? 'Refreshing workout history from Supabase...'
-          : 'Loading workout history from Supabase...'
+          ? `Refreshing workout history from ${storageName}...`
+          : `Loading workout history from ${storageName}...`
       })
+
+      if (isHomeAssistant) {
+        const history = await requestHomeAssistant('history')
+        if (requestId !== loadRequestId.current) return
+        setWorkouts(history.workouts)
+        setBody(history.body)
+        hasLoadedCloudData.current = true
+        setCloudState({
+          status: 'connected',
+          message: `Home Assistant connected · ${history.workouts.length} workouts loaded`
+        })
+        return
+      }
 
       const client = requireSupabase()
       const pid = await ensureProfile()
@@ -181,7 +197,7 @@ export default function App() {
       setCloudState({
         status: 'error',
         message: hasLoadedCloudData.current
-          ? `Cloud refresh failed. Showing the last cloud data loaded in this session. ${error.message}`
+          ? `Refresh failed. Showing the last history loaded in this session. ${error.message}`
           : `Workout history could not be loaded. No sample or cached workouts are being shown. ${error.message}`
       })
     }
@@ -281,22 +297,28 @@ export default function App() {
 
   async function saveWorkout(formData) {
     try {
-      const client = requireSupabase()
-      const pid = await ensureProfile({ createIfMissing: true })
-      const { error } = await client.rpc('save_workout_with_sets', {
-        p_profile_id: pid,
-        p_workout_date: today(),
-        p_workout_name: currentWorkout.name,
-        p_notes: formData.notes || '',
-        p_sets: buildCloudWorkoutSets(formData.exercises)
-      })
-
-      if (error) throw explainDatabaseFunctionError(error)
+      const date = today()
+      const notes = formData.notes || ''
+      const exercises = buildCloudWorkoutSets(formData.exercises)
+      if (isHomeAssistant) {
+        await requestHomeAssistant('workout', { id: workoutDraft?.saveId, date, name: currentWorkout.name, notes, exercises })
+      } else {
+        const client = requireSupabase()
+        const pid = await ensureProfile({ createIfMissing: true })
+        const { error } = await client.rpc('save_workout_with_sets', {
+          p_profile_id: pid,
+          p_workout_date: date,
+          p_workout_name: currentWorkout.name,
+          p_notes: notes,
+          p_sets: exercises
+        })
+        if (error) throw explainDatabaseFunctionError(error)
+      }
 
       setWorkoutDraft(null)
       await loadCloudData()
       setTab('history')
-      alert('Workout saved to Supabase.')
+      alert(`Workout saved to ${storageName}.`)
     } catch (error) {
       alert('Could not save workout: ' + error.message)
     }
@@ -314,16 +336,15 @@ export default function App() {
 
   async function saveBody(weight, waist) {
     try {
-      const client = requireSupabase()
-      const pid = await ensureProfile({ createIfMissing: true })
-      const { error } = await client.from('body_updates').insert({
-        profile_id: pid,
-        update_date: today(),
-        weight_kg: weight,
-        waist_cm: waist || null
-      })
-
-      if (error) throw error
+      const update = { update_date: today(), weight_kg: weight, waist_cm: waist || null }
+      if (isHomeAssistant) {
+        await requestHomeAssistant('body', update)
+      } else {
+        const client = requireSupabase()
+        const pid = await ensureProfile({ createIfMissing: true })
+        const { error } = await client.from('body_updates').insert({ profile_id: pid, ...update })
+        if (error) throw error
+      }
       await loadCloudData()
       alert('Body update saved.')
     } catch (error) {
@@ -332,6 +353,12 @@ export default function App() {
   }
 
   async function restoreBackup(backup) {
+    if (isHomeAssistant) {
+      const result = await requestHomeAssistant('restore', backup)
+      await loadCloudData()
+      return result
+    }
+
     const client = requireSupabase()
     const pid = await ensureProfile({ createIfMissing: true })
     const plan = createRestorePlan(backup, workouts, body)

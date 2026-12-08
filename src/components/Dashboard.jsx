@@ -3,6 +3,7 @@ import { Activity, Dumbbell, Flame, Trophy, Weight } from 'lucide-react'
 import { profile } from '../seed'
 import { Chart, Metric } from './Ui'
 import { getDashboardStats, getTrendSummary } from '../utils/stats'
+import { isHomeAssistant } from '../homeAssistant'
 
 export default function Dashboard({ workouts, body, bests, cloudStatus, legPressChart, currentWorkout }) {
   const stats = getDashboardStats({
@@ -59,7 +60,7 @@ export default function Dashboard({ workouts, body, bests, cloudStatus, legPress
       </section>
 
       <section className="card subtle">
-        <h2>Cloud status</h2>
+        <h2>{isHomeAssistant ? 'Home Assistant status' : 'Cloud status'}</h2>
         <p className="status">{cloudStatus}</p>
       </section>
     </>

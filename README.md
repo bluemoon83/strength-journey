@@ -36,6 +36,12 @@ sets either save together or do not save at all. Apply the SQL files in
 The migration creates functions only and does not update, delete or migrate
 existing workout records.
 
+## Home Assistant OS
+
+Strength Journey can also run as a custom Home Assistant app with SQLite storage.
+See [installation and migration instructions](DOCS.md). To build and test this
+version locally, run `npm run test:ha` on Node.js 22.13 or newer.
+
 ## Keeping a free Supabase project active
 
 The workflow in `.github/workflows/keep-supabase-active.yml` makes one small

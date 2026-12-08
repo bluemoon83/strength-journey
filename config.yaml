@@ -1,0 +1,14 @@
+name: Strength Journey
+version: "0.1.0"
+slug: strength_journey
+description: Personal workout tracking with a local SQLite database.
+arch:
+  - amd64
+  - aarch64
+init: false
+ingress: true
+ingress_port: 8099
+ingress_stream: true
+panel_icon: mdi:weight-lifter
+panel_admin: true
+url: https://github.com/bluemoon83/strength-journey

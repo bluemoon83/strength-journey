@@ -3,6 +3,8 @@
   "scripts": {
     "dev": "vite --host 0.0.0.0",
     "build": "vite build",
+    "build:ha": "vite build --mode home-assistant --base ./ --outDir dist-ha",
+    "test:ha": "npm run build:ha && node --test home-assistant/server.test.mjs",
     "preview": "vite preview",
     "test": "node --test src/**/*.test.js"
   },

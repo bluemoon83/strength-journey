@@ -14,6 +14,7 @@ import {
 } from '../utils/exportData'
 import { createRestorePlan, parseBackup } from '../utils/backup'
 import { APP_VERSION, RELEASE_NAME } from '../version'
+import { isHomeAssistant } from '../homeAssistant'
 
 export default function Settings({
   cloudStatus,
@@ -79,10 +80,10 @@ export default function Settings({
       <h1>Settings</h1>
 
       <section className="card">
-        <h2>Supabase</h2>
+        <h2>{isHomeAssistant ? 'Home Assistant storage' : 'Supabase'}</h2>
         <p className="status">{cloudStatus}</p>
         <button className="btn" onClick={reload}>
-          Test / reload cloud
+          {isHomeAssistant ? 'Reload workout history' : 'Test / reload cloud'}
         </button>
       </section>
 
@@ -128,7 +129,7 @@ export default function Settings({
           <div className="row">
             <div>
               <h3>Restore a backup</h3>
-              <p>Choose a full JSON backup. The app previews it and skips records already in Supabase.</p>
+              <p>Choose a full JSON backup. The app previews it and skips records already saved.</p>
             </div>
             <ArchiveRestore size={22} />
           </div>

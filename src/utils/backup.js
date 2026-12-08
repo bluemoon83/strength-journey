@@ -50,7 +50,7 @@ export function parseBackup(text) {
   return backup
 }
 
-export function createRestorePlan(backup, existingWorkouts = [], existingBody = []) {
+export function createRestorePlan(backup, existingWorkouts = [], existingBody = [], { preserveMetadata = false } = {}) {
   const seenWorkoutIds = new Set(existingWorkouts.map(item => item.id).filter(Boolean))
   const seenWorkoutSignatures = new Set(existingWorkouts.map(workoutSignature))
   const seenBodySignatures = new Set(existingBody.map(bodySignature))
@@ -66,7 +66,8 @@ export function createRestorePlan(backup, existingWorkouts = [], existingBody = 
       workout_date: workout.date,
       workout_name: workout.name,
       notes: workout.notes || '',
-      sets: workout.exercises
+      sets: workout.exercises,
+      ...(preserveMetadata ? { id: workout.id, createdAt: workout.createdAt || workout.created_at } : {})
     })
     if (workout.id) seenWorkoutIds.add(workout.id)
     seenWorkoutSignatures.add(signature)

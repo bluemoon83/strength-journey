@@ -4,6 +4,7 @@ import ExerciseCard from './ExerciseCard'
 import { cleanWeight, createWorkoutDraft, equipmentOptions, hasWorkoutDraftProgress } from '../utils/workout'
 import { swapExercise } from '../utils/exerciseLibrary'
 import '../workoutFlow.css'
+import { isHomeAssistant } from '../homeAssistant'
 
 export default function Workout({
   onSave, bests, previousByExercise, currentWorkout, workoutDraft, setWorkoutDraft, resetWorkoutDraft,
@@ -309,7 +310,7 @@ export default function Workout({
           placeholder="Energy, difficulty, anything awkward or too easy..."
         />
         <button className="btn" onClick={() => onSave({ exercises: visibleItems.map(({ exercise }) => exercise), notes })}>
-          <Check size={18}/> Finish + save to cloud
+          <Check size={18}/> {isHomeAssistant ? 'Finish + save workout' : 'Finish + save to cloud'}
         </button>
         <button className="secondaryBtn" type="button" onClick={handleReset}>
           Start this workout again
