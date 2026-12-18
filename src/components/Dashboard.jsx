@@ -4,6 +4,7 @@ import { profile } from '../seed'
 import { Chart, Metric } from './Ui'
 import { getDashboardStats, getTrendSummary } from '../utils/stats'
 import { isHomeAssistant } from '../homeAssistant'
+import TrainingReview from './TrainingReview'
 
 export default function Dashboard({ workouts, body, bests, cloudStatus, legPressChart, currentWorkout }) {
   const stats = getDashboardStats({
@@ -39,6 +40,8 @@ export default function Dashboard({ workouts, body, bests, cloudStatus, legPress
         <Metric icon={<Activity/>} value={stats.recentWorkoutCount} label="Last 30 days" />
         <Metric icon={<Dumbbell/>} value={stats.personalBestCount} label="Personal bests" />
       </section>
+
+      <TrainingReview workouts={workouts} />
 
       <section className="card progressCard">
         <div className="row">

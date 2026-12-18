@@ -72,6 +72,7 @@ export default function ExerciseCard({
             )}
 
             <WorkoutReplay previous={previous} best={best} />
+            <CoachCard recommendation={coach} />
 
             {isTargetTotal && (
               <div className="totalBox">
@@ -135,8 +136,6 @@ export default function ExerciseCard({
                 <button className="demoButton" type="button" onClick={() => showDemo(exercise.name)}>
                   <Play size={18} fill="currentColor"/> Watch quick demo
                 </button>
-
-                <CoachCard recommendation={coach} />
 
                 <div className="muscleGrid">
                   <div>
@@ -313,8 +312,7 @@ function CoachCard({ recommendation }) {
       <p className="coachTarget">{recommendation.target}</p>
       <p className="coachReason">{recommendation.reason}</p>
       <div className="confidence">
-        <span>Confidence</span>
-        <strong>{'★'.repeat(recommendation.confidence || 3)}{'☆'.repeat(5 - (recommendation.confidence || 3))}</strong>
+        <span>Based on your logged sets and recovery</span>
       </div>
     </div>
   )

@@ -1,7 +1,9 @@
 import React, { useEffect, useMemo, useState } from 'react'
 import { Chart, Field, SelectField } from './Ui'
+import TrainingReview from './TrainingReview'
 
 export default function Progress({
+  workouts,
   bests,
   body,
   onSaveBody,
@@ -31,6 +33,7 @@ export default function Progress({
   return (
     <>
       <h1>Progress</h1>
+      <TrainingReview workouts={workouts} showMuscles />
 
       <section className="card">
         <h2>Exercise progress</h2>

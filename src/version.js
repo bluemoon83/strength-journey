@@ -1,2 +1,2 @@
-export const APP_VERSION = '0.9.3'
-export const RELEASE_NAME = 'Smarter Workout Rotation'
+export const APP_VERSION = '0.10.0'
+export const RELEASE_NAME = 'Personal Strength Coach'

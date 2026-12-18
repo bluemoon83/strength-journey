@@ -1,0 +1,12 @@
+.trainingReview .row { align-items: flex-start; gap: 10px; flex-wrap: wrap; }
+.trainingReview h3 { margin: 16px 0 8px; font-size: 15px; }
+.reviewMetrics { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin: 14px 0; }
+.reviewMetrics > div { display: grid; gap: 5px; padding: 12px; border-radius: 14px; background: rgba(148,163,184,.08); }
+.reviewMetrics strong { font-size: 24px; color: var(--green); }
+.reviewMetrics span, .muscleReviewRow span { font-size: 12px; color: var(--muted); }
+.reviewHighlight { display: grid; gap: 3px; padding: 10px 0; border-bottom: 1px solid rgba(148,163,184,.14); }
+.reviewHighlight span { color: var(--green); font-size: 13px; }
+.muscleReviewList { display: grid; gap: 12px; margin-top: 16px; }
+.muscleReviewRow > div:first-child { display: flex; justify-content: space-between; gap: 8px; margin-bottom: 6px; }
+.muscleReviewTrack { height: 8px; background: rgba(148,163,184,.12); border-radius: 999px; overflow: hidden; }
+.muscleReviewTrack > div { height: 100%; background: var(--green); border-radius: inherit; }

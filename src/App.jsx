@@ -22,6 +22,7 @@ import {
 import { chooseProfileId } from './utils/profile'
 import { buildCloudWorkoutSets } from './utils/cloudPayload'
 import { createRestorePlan } from './utils/backup'
+import { loggedSets } from './utils/trainingReview'
 
 const storageName = isHomeAssistant ? 'Home Assistant' : 'Supabase'
 
@@ -246,12 +247,13 @@ export default function App() {
     for (const workout of [...workouts].reverse()) {
       for (const exercise of workout.exercises || []) {
         const name = exercise.exercise_name
-        if (!name || output[name]) continue
+        if (!name || output[name] || !loggedSets(exercise).length) continue
 
         output[name] = {
           ...exercise,
           workoutDate: workout.date,
-          workoutName: workout.name
+          workoutName: workout.name,
+          workoutNotes: workout.notes
         }
       }
     }
@@ -421,6 +423,7 @@ export default function App() {
 
         {tab === 'progress' && (
           <Progress
+            workouts={workouts}
             bests={bests}
             body={body}
             onSaveBody={saveBody}
