@@ -3,7 +3,7 @@ import { Check, Plus, RefreshCw } from 'lucide-react'
 import ExerciseCard from './ExerciseCard'
 import RestTimer from './RestTimer'
 import { quickSetTarget } from '../utils/gymSession'
-import { cleanWeight, createWorkoutDraft, equipmentOptions, hasWorkoutDraftProgress, prefillWorkoutDraft, prefillExerciseWeights } from '../utils/workout'
+import { buildWorkoutItems, cleanWeight, createWorkoutDraft, equipmentOptions, hasWorkoutDraftProgress, prefillWorkoutDraft, prefillExerciseWeights } from '../utils/workout'
 import { swapExercise } from '../utils/exerciseLibrary'
 import '../workoutFlow.css'
 import { isHomeAssistant } from '../homeAssistant'
@@ -152,23 +152,25 @@ export default function Workout({
   }
 
   function replaceExercise(index, replacementName) {
+    const item = items[index]
+    if (!item || item.name === replacementName) return
+    if (item.isComplete || item.sets.some(set => String(set.reps || '').trim())) {
+      if (!window.confirm('Changing this exercise will clear its entered sets. Continue?')) return
+    }
+    const original = buildWorkoutItems(currentWorkout).find(exercise => exercise.name === (item.originalName || item.name))
+    const replacement = original?.name === replacementName
+      ? { ...original, isCollapsed: false }
+      : swapExercise(original || item, replacementName)
     updateDraft(draft => ({
       ...draft,
       exercises: draft.exercises.map((item, i) =>
-        i === index ? prefillExerciseWeights(swapExercise(item, replacementName), previousByExercise[replacementName]) : item
+        i === index ? prefillExerciseWeights(replacement, previousByExercise[replacementName]) : item
       )
     }))
   }
 
   function restoreExercise(index) {
-    updateDraft(draft => ({
-      ...draft,
-      exercises: draft.exercises.map((item, i) =>
-        i === index && item.originalName
-          ? swapExercise({ ...item, originalName: null }, item.originalName)
-          : item
-      )
-    }))
+    if (items[index]?.originalName) replaceExercise(index, items[index].originalName)
   }
 
   const removeExercise = index => updateDraft(draft => ({
@@ -323,6 +325,10 @@ export default function Workout({
             index={originalIndex}
             displayIndex={displayIndex}
             exercise={exercise}
+            exerciseOptions={(() => {
+              const original = currentWorkout.exercises.find(item => item.name === (exercise.originalName || exercise.name))
+              return [...new Set([original?.name, ...(original?.alternatives || exercise.alternatives || []), exercise.name].filter(Boolean))]
+            })()}
             best={bests[exercise.name]}
             previous={previousByExercise[exercise.name]}
             recovery={recovery}

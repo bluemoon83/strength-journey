@@ -5,7 +5,7 @@ export const muscleGroups = ['Quads', 'Glutes', 'Hamstrings', 'Chest', 'Back', '
 const muscleMap = {
   Quads: 'Quads', Glutes: 'Glutes', Hamstrings: 'Hamstrings', Chest: 'Chest',
   'Upper chest': 'Chest', 'Mid back': 'Back', Lats: 'Back', 'Upper back': 'Back',
-  Shoulders: 'Shoulders', 'Side shoulders': 'Shoulders', Triceps: 'Arms',
+  Shoulders: 'Shoulders', 'Side shoulders': 'Shoulders', 'Rear shoulders': 'Shoulders', Triceps: 'Arms',
   Biceps: 'Arms', Brachialis: 'Arms', Forearms: 'Arms', Core: 'Core', Abs: 'Core', Calves: 'Calves'
 }
 

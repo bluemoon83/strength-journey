@@ -39,7 +39,7 @@ export function getNextWorkout(workouts) {
   const latest = getLatestWorkout(workouts)
   if (!latest) return workoutTemplates[0]
   const index = workoutTemplates.findIndex(t => t.name === latest.name)
-  return index === -1 ? workoutTemplates[0] : workoutTemplates[(index + 1) % workoutTemplates.length]
+  return workoutTemplates[(index + 1) % workoutTemplates.length]
 }
 
 export const getTemplateByName = name => workoutTemplates.find(t => t.name === name)
@@ -50,7 +50,7 @@ export function loadStoredWorkoutDraft() {
     if (!saved) return null
 
     const draft = JSON.parse(saved)
-    const template = workoutTemplates.find(item => item.name === draft?.workoutName)
+    const template = getTemplateByName(draft?.workoutName)
     if (!template || !Array.isArray(draft?.exercises)) return draft
 
     return {
@@ -70,7 +70,9 @@ export function syncWorkoutDraftExercises(savedExercises = [], template) {
   const syncedItems = templateItems.map(templateItem => {
     const savedIndex = savedExercises.findIndex((savedItem, index) =>
       !usedSavedIndexes.has(index) &&
-      (savedItem.name === templateItem.name || savedItem.originalName === templateItem.name)
+      (savedItem.name === templateItem.name || savedItem.originalName === templateItem.name) &&
+      (savedItem.name !== 'Plank' || templateItem.name === 'Plank' ||
+        savedItem.sets?.some(set => String(set.reps || '').trim()))
     )
 
     if (savedIndex === -1) return templateItem
@@ -79,14 +81,16 @@ export function syncWorkoutDraftExercises(savedExercises = [], template) {
     return {
       ...templateItem,
       ...savedExercises[savedIndex],
+      ...(savedExercises[savedIndex].isSwap ? {} : { alternatives: templateItem.alternatives }),
       group: templateItem.group,
       trainingOrder: templateItem.trainingOrder
     }
   })
 
   const extras = savedExercises.filter((exercise, index) =>
-    exercise.isExtra && !usedSavedIndexes.has(index)
-  )
+    !usedSavedIndexes.has(index) && (exercise.isExtra || exercise.difficulty ||
+      exercise.sets?.some(set => String(set.reps || '').trim()))
+  ).map(exercise => ({ ...exercise, isExtra: true, isOptional: false }))
 
   return [...syncedItems, ...extras]
 }

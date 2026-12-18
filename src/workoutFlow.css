@@ -235,3 +235,5 @@
 .summaryHighlight, .summaryNext { display:grid; gap:5px; border-top:1px solid rgba(148,163,184,.18); padding:12px 0; }
 .summaryHighlight span { color:var(--green); font-size:13px; }
 .workoutEditor { border:0; padding:0; margin:0; min-width:0; }
+.exerciseChoice { display:grid; gap:6px; margin:8px 0 12px; }
+.exerciseChoice select { width:100%; min-height:44px; }

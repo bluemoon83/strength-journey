@@ -8,6 +8,45 @@ export const exerciseLibrary = {
     alternatives: ['Hack Squat Machine', 'FreeMotion Squat', 'Goblet Squat'],
     demoQuery: 'leg press machine exercise demonstration'
   },
+  'Calf Raise Machine': {
+    primaryMuscles: ['Calves'],
+    secondaryMuscles: [],
+    cue: 'Raise your heels smoothly, pause at the top and lower under control without bouncing.',
+    alternatives: ['Standing Calf Raise', 'Seated Calf Raise'],
+    demoQuery: 'calf raise machine exercise demonstration'
+  },
+  'Standing Calf Raise': {
+    primaryMuscles: ['Calves'],
+    demoQuery: 'standing calf raise machine exercise demonstration'
+  },
+  'Seated Calf Raise': {
+    primaryMuscles: ['Calves'],
+    demoQuery: 'seated calf raise machine exercise demonstration'
+  },
+  'Reverse Pec Deck': {
+    primaryMuscles: ['Rear shoulders'],
+    secondaryMuscles: ['Upper back'],
+    cue: 'Keep a slight bend in your elbows and move your arms out to the sides without shrugging.',
+    alternatives: ['Cable Reverse Fly', 'Dumbbell Reverse Fly'],
+    demoQuery: 'reverse pec deck rear delt fly machine exercise demonstration'
+  },
+  'Cable Reverse Fly': {
+    primaryMuscles: ['Rear shoulders'],
+    secondaryMuscles: ['Upper back'],
+    demoQuery: 'cable reverse fly rear delt exercise demonstration'
+  },
+  'Dumbbell Reverse Fly': {
+    primaryMuscles: ['Rear shoulders'],
+    secondaryMuscles: ['Upper back'],
+    demoQuery: 'dumbbell reverse fly exercise demonstration'
+  },
+  'Captain’s Chair Knee Raise': {
+    equipment: 'Bodyweight',
+    primaryMuscles: ['Abs'],
+    cue: 'Keep your back supported and lift your knees slowly without swinging.',
+    alternatives: ['Cable Crunch', 'Ab Crunch Machine'],
+    demoQuery: 'captains chair knee raise exercise demonstration'
+  },
   'Chest Press': {
     primaryMuscles: ['Chest'],
     secondaryMuscles: ['Triceps', 'Front shoulders'],
@@ -16,6 +55,7 @@ export const exerciseLibrary = {
     demoQuery: 'chest press machine exercise demonstration'
   },
   'Cable Row': {
+    equipment: 'Cable',
     primaryMuscles: ['Mid back', 'Lats'],
     secondaryMuscles: ['Biceps', 'Rear shoulders'],
     cue: 'Lead with your elbows and pause briefly when the handles reach you.',
@@ -96,10 +136,11 @@ export const exerciseLibrary = {
     primaryMuscles: ['Abs'],
     secondaryMuscles: [],
     cue: 'Curl your ribs towards your hips rather than pulling with your arms.',
-    alternatives: ['Ab Crunch Machine', 'Dead Bug', 'Plank'],
+    alternatives: ['Ab Crunch Machine', 'Captain’s Chair Knee Raise', 'Pallof Press'],
     demoQuery: 'kneeling cable crunch exercise demonstration'
   },
   'Chest-Supported Row': {
+    equipment: 'Machine',
     primaryMuscles: ['Mid back', 'Lats'],
     secondaryMuscles: ['Biceps', 'Rear shoulders'],
     cue: 'Keep your chest on the pad and squeeze your shoulder blades together.',
@@ -121,7 +162,13 @@ export const exerciseLibrary = {
     demoQuery: 'cable pull through exercise demonstration'
   },
 
-  'Hack Squat Machine': demo('hack squat machine exercise demonstration'),
+  'Hack Squat Machine': {
+    primaryMuscles: ['Quads', 'Glutes'],
+    secondaryMuscles: ['Hamstrings'],
+    cue: 'Keep your back against the pad and your knees tracking over your feet.',
+    alternatives: ['Leg Press', 'FreeMotion Squat'],
+    demoQuery: 'hack squat machine exercise demonstration'
+  },
   'FreeMotion Squat': demo('freemotion cable squat exercise demonstration'),
   'Goblet Squat': demo('goblet squat exercise demonstration'),
   'FreeMotion Chest Press': demo('freemotion cable chest press exercise demonstration'),
@@ -142,7 +189,7 @@ export const exerciseLibrary = {
     primaryMuscles: ['Core'],
     secondaryMuscles: ['Obliques', 'Glutes'],
     cue: 'Brace your core and press straight ahead without allowing your torso to rotate.',
-    alternatives: ['Dead Bug', 'Plank', 'Ab Crunch Machine'],
+    alternatives: ['Dead Bug', 'Cable Crunch', 'Ab Crunch Machine'],
     demoQuery: 'pallof press exercise demonstration'
   },
   'Dead Bug': demo('dead bug core exercise demonstration'),
@@ -150,7 +197,7 @@ export const exerciseLibrary = {
     primaryMuscles: ['Abs'],
     secondaryMuscles: [],
     cue: 'Curl your ribs towards your hips while keeping your hips still.',
-    alternatives: ['Dead Bug', 'Plank', 'Pallof Press'],
+    alternatives: ['Cable Crunch', 'Captain’s Chair Knee Raise', 'Pallof Press'],
     demoQuery: 'ab crunch machine exercise demonstration'
   },
   'FreeMotion High Row': demo('freemotion high row exercise demonstration'),
@@ -186,19 +233,35 @@ export function exerciseDetails(exerciseOrName) {
 
 export function swapExercise(exercise, replacementName) {
   const replacement = exerciseLibrary[replacementName] || {}
+  const equipmentByName = {
+    'Goblet Squat': 'Dumbbells', 'Seated Dumbbell Press': 'Dumbbells',
+    'Incline Dumbbell Press': 'Dumbbells', 'Step-ups': 'Bodyweight',
+    'Dead Bug': 'Bodyweight', 'Incline Press-ups': 'Bodyweight',
+    'Pallof Press': 'Cable', 'Lat Pulldown': 'Cable',
+    'FreeMotion Cable Pull-Through': 'Cable', 'Standing Calf Raise': 'Machine',
+    'Seated Calf Raise': 'Machine', 'Leg Press': 'Machine', 'Leg Curl': 'Machine',
+    'Pec Deck': 'Machine', 'Incline Chest Press': 'Machine',
+    'Reverse Pec Deck': 'Machine'
+  }
+  const replacementEquipment = replacement.equipment || equipmentByName[replacementName] ||
+    (/^(Cable |FreeMotion )/.test(replacementName) ? 'Cable' : /Dumbbell/.test(replacementName) ? 'Dumbbells'
+      : /Machine$|Assisted |Chest-Supported Row|Lying Leg Curl/.test(replacementName) ? 'Machine' : exercise.equipment)
   return {
     ...exercise,
     name: replacementName,
+    equipment: replacementEquipment,
     originalName: exercise.originalName || exercise.name,
     primaryMuscles: replacement.primaryMuscles || [],
     secondaryMuscles: replacement.secondaryMuscles || [],
     cue: replacement.cue || '',
-    alternatives: replacement.alternatives || [],
+    alternatives: [...new Set([exercise.name, ...(exercise.alternatives || [])])].filter(name => name !== replacementName),
+    target: 'Use a comfortable starting load and controlled reps',
+    defaultWeight: '',
     demoQuery: replacement.demoQuery || `${replacementName} exercise demonstration`,
     isSwap: true,
     isComplete: false,
     isCollapsed: false,
     difficulty: '',
-    sets: exercise.sets.map(set => ({ ...set, reps: '', loggedAt: null, repsBeforeLog: undefined }))
+    sets: exercise.sets.map(set => ({ ...set, weight: '', weightEdited: false, reps: '', loggedAt: null, repsBeforeLog: undefined }))
   }
 }

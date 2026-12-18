@@ -17,7 +17,8 @@ const difficultyOptions = [
 
 export default function ExerciseCard({
   index, displayIndex = index, exercise, best, previous, recovery, update, updateSet, addSet, removeSet,
-  removeExercise, replaceExercise, restoreExercise, toggleComplete, toggleCollapsed, logSet, undoLog
+  removeExercise, replaceExercise, restoreExercise, toggleComplete, toggleCollapsed, logSet, undoLog,
+  exerciseOptions = []
 }) {
   const [showSwaps, setShowSwaps] = useState(false)
   const [showDetails, setShowDetails] = useState(false)
@@ -47,7 +48,7 @@ export default function ExerciseCard({
             </span>
             <span>
               {exercise.isExtra
-                ? <span className="extraTitle">Extra exercise</span>
+                ? <span className="extraTitle">{exercise.name || 'Extra exercise'}</span>
                 : <h3>{displayIndex + 1}. {exercise.name}</h3>}
               {exercise.isOptional && <span className="optionalPill">Extended</span>}
               {exercise.isSwap && <span className="swapPill">Substitution</span>}
@@ -68,6 +69,14 @@ export default function ExerciseCard({
 
         {!exercise.isCollapsed && (
           <>
+            {exerciseOptions.length > 1 && (
+              <label className="exerciseChoice">
+                <span>Choose exercise</span>
+                <select value={exercise.name} onChange={event => replaceExercise(index, event.target.value)}>
+                  {exerciseOptions.map(name => <option key={name} value={name}>{name}</option>)}
+                </select>
+              </label>
+            )}
             {exercise.isExtra && (
               <Field label="Exercise name" value={exercise.name} onChange={value => update(index, 'name', value)} />
             )}
