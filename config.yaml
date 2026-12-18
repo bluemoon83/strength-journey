@@ -1,5 +1,5 @@
 name: Strength Journey
-version: "0.10.1"
+version: "0.11.0"
 slug: strength_journey
 description: Personal workout tracking with a local SQLite database.
 arch:

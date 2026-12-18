@@ -199,6 +199,6 @@ export function swapExercise(exercise, replacementName) {
     isComplete: false,
     isCollapsed: false,
     difficulty: '',
-    sets: exercise.sets.map(set => ({ ...set, reps: '' }))
+    sets: exercise.sets.map(set => ({ ...set, reps: '', loggedAt: null, repsBeforeLog: undefined }))
   }
 }

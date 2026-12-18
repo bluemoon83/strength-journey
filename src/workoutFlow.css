@@ -134,7 +134,7 @@
 }
 
 .workoutExerciseCard {
-  scroll-margin-top: 86px;
+  scroll-margin-top: 200px;
   transition: background .24s ease, border-color .24s ease, transform .18s ease;
 }
 
@@ -212,3 +212,26 @@
   from { opacity: 0; transform: translateY(-4px); }
   to { opacity: 1; transform: translateY(0); }
 }
+.restTimer { margin-top: 12px; border-top: 1px solid rgba(148,163,184,.2); padding-top: 10px; }
+.restTimerTop, .restTimerTop > div, .restControls { display:flex; align-items:center; gap:8px; flex-wrap:wrap; }
+.restTimerTop { justify-content: space-between; }
+.restTime { font-size: 23px; font-weight: 800; font-variant-numeric: tabular-nums; color: var(--green); }
+.restControls { margin-top: 8px; }
+.restControls label { display:flex; align-items:center; gap:6px; margin:0; font-size:12px; }
+.restControls select { padding:5px; width:auto; min-height:32px; }
+.restControls button, .quickSetAction button { display:inline-flex; align-items:center; justify-content:center; gap:5px; border:1px solid rgba(52,211,153,.32); color:var(--green); background:rgba(52,211,153,.09); border-radius:9px; padding:8px 10px; font-weight:700; font-size:12px; min-height:36px; }
+.restFinished p { margin: 5px 0 0; color: var(--green); font-size:12px; }
+.quickSetGroup { display:grid; gap:5px; }
+.quickSetAction { display:flex; justify-content:flex-end; }
+.quickSetAction button { min-height:38px; padding:7px 12px; }
+.quickSetAction button:disabled { opacity:.45; color:var(--muted); }
+.quickSetAction .quickSetLogged { background:rgba(52,211,153,.16); }
+.workoutSummary .summarySuccess { display:flex; align-items:center; gap:10px; color:var(--green); font-weight:800; margin-bottom:12px; }
+.summaryMetrics { display:grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap:10px; margin:20px 0; }
+.summaryMetrics > div { display:grid; gap:4px; background:rgba(148,163,184,.08); padding:14px; border-radius:12px; }
+.summaryMetrics strong { color:var(--green); font-size:22px; overflow-wrap:anywhere; }
+.summaryMetrics span { color:var(--muted); font-size:12px; }
+.workoutSummary h2 { display:flex; align-items:center; gap:8px; }
+.summaryHighlight, .summaryNext { display:grid; gap:5px; border-top:1px solid rgba(148,163,184,.18); padding:12px 0; }
+.summaryHighlight span { color:var(--green); font-size:13px; }
+.workoutEditor { border:0; padding:0; margin:0; min-width:0; }

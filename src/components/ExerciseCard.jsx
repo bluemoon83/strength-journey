@@ -3,6 +3,7 @@ import { Check, ChevronDown, ChevronUp, Play, Plus, RefreshCw, Trash2, Wrench } 
 import { Field, SelectField } from './Ui'
 import ExerciseDemoModal from './ExerciseDemoModal'
 import { getCoachRecommendation } from '../utils/coachEngine'
+import { quickSetTarget } from '../utils/gymSession'
 import { exerciseDetails } from '../utils/exerciseLibrary'
 import { equipmentOptions, numberFrom, summariseSets, weightUnitOptions } from '../utils/workout'
 import '../machineCoach.css'
@@ -16,7 +17,7 @@ const difficultyOptions = [
 
 export default function ExerciseCard({
   index, displayIndex = index, exercise, best, previous, recovery, update, updateSet, addSet, removeSet,
-  removeExercise, replaceExercise, restoreExercise, toggleComplete, toggleCollapsed
+  removeExercise, replaceExercise, restoreExercise, toggleComplete, toggleCollapsed, logSet, undoLog
 }) {
   const [showSwaps, setShowSwaps] = useState(false)
   const [showDetails, setShowDetails] = useState(false)
@@ -88,7 +89,11 @@ export default function ExerciseCard({
                 <span>{exercise.type === 'timed' ? 'Seconds' : 'Reps'}</span>
               </div>
 
-              {exercise.sets.map((set, setIndex) => (
+              {exercise.sets.map((set, setIndex) => {
+                const target = quickSetTarget(exercise, setIndex)
+                const unit = exercise.type === 'timed' ? 'sec' : 'reps'
+                return (
+                <div className="quickSetGroup" key={setIndex}>
                 <div className={isBodyweight ? 'setRow bodyweightSetRow' : 'setRow'} key={setIndex}>
                   <span className="setNumber">{setIndex + 1}</span>
                   {!isBodyweight && (
@@ -111,7 +116,17 @@ export default function ExerciseCard({
                     aria-label={`Set ${setIndex + 1} ${exercise.type === 'timed' ? 'seconds' : 'reps'}`}
                   />
                 </div>
-              ))}
+                <div className="quickSetAction">
+                  {set.loggedAt ? (
+                    <button type="button" className="quickSetLogged" onClick={() => undoLog(index, setIndex)} disabled={exercise.isComplete}><Check size={15}/> Logged · Undo</button>
+                  ) : (
+                    <button type="button" disabled={target === null} onClick={() => logSet(index, setIndex)}>
+                      <Check size={15}/> {target === null ? 'Enter weight or reps first' : `Log ${target} ${unit}${isBodyweight ? '' : ` · ${set.weight} ${exercise.weightUnit || 'kg'}`}`}
+                    </button>
+                  )}
+                </div>
+                </div>
+              )})}
             </div>
 
             <div className="setControls">

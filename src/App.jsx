@@ -8,6 +8,7 @@ import Workout from './components/Workout'
 import History from './components/History'
 import Progress from './components/Progress'
 import Settings from './components/Settings'
+import WorkoutSummary from './components/WorkoutSummary'
 import {
   createWorkoutDraft,
   getLatestWorkout,
@@ -28,6 +29,9 @@ const storageName = isHomeAssistant ? 'Home Assistant' : 'Supabase'
 
 export default function App() {
   const [tab, setTab] = useState('home')
+  const [sessionSummary, setSessionSummary] = useState(null)
+  const [savingWorkout, setSavingWorkout] = useState(false)
+  const saveInProgress = useRef(false)
   const [workouts, setWorkouts] = useState([])
   const [body, setBody] = useState([])
   const [cloudState, setCloudState] = useState({
@@ -287,12 +291,19 @@ export default function App() {
   const legPressChart = exerciseProgress['Leg Press'] || []
 
   async function saveWorkout(formData) {
+    if (saveInProgress.current) return
+    saveInProgress.current = true
+    setSavingWorkout(true)
     try {
       const date = today()
       const notes = formData.notes || ''
       const exercises = buildCloudWorkoutSets(formData.exercises)
+      if (!exercises.some(exercise => loggedSets(exercise).length)) {
+        throw new Error('Log at least one completed set before saving.')
+      }
+      const record = { id: workoutDraft?.saveId, date, name: currentWorkout.name, notes, exercises }
       if (isHomeAssistant) {
-        await requestHomeAssistant('workout', { id: workoutDraft?.saveId, date, name: currentWorkout.name, notes, exercises })
+        await requestHomeAssistant('workout', record)
       } else {
         const client = requireSupabase()
         const pid = await ensureProfile({ createIfMissing: true })
@@ -306,12 +317,15 @@ export default function App() {
         if (error) throw explainDatabaseFunctionError(error)
       }
 
+      setSessionSummary({ record: { ...record, createdAt: new Date().toISOString() }, previousWorkouts: workouts.filter(workout => workout.id !== record.id) })
       setWorkoutDraft(null)
       await loadCloudData()
-      setTab('history')
-      alert(`Workout saved to ${storageName}.`)
+      setTab('summary')
     } catch (error) {
       alert('Could not save workout: ' + error.message)
+    } finally {
+      saveInProgress.current = false
+      setSavingWorkout(false)
     }
   }
 
@@ -399,6 +413,7 @@ export default function App() {
 
         {tab === 'workout' && (
           <Workout
+            saving={savingWorkout}
             onSave={saveWorkout}
             bests={bests}
             previousByExercise={previousByExercise}
@@ -415,6 +430,9 @@ export default function App() {
             )}
           />
         )}
+
+        {tab === 'summary' && sessionSummary && <WorkoutSummary {...sessionSummary}
+          onHistory={() => setTab('history')} onHome={() => setTab('home')} />}
 
         {tab === 'history' && <History workouts={workouts} onEdit={isHomeAssistant ? editWorkout : undefined} />}
 

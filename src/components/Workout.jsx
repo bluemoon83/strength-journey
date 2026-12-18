@@ -1,6 +1,8 @@
 import React from 'react'
 import { Check, Plus, RefreshCw } from 'lucide-react'
 import ExerciseCard from './ExerciseCard'
+import RestTimer from './RestTimer'
+import { quickSetTarget } from '../utils/gymSession'
 import { cleanWeight, createWorkoutDraft, equipmentOptions, hasWorkoutDraftProgress, prefillWorkoutDraft, prefillExerciseWeights } from '../utils/workout'
 import { swapExercise } from '../utils/exerciseLibrary'
 import '../workoutFlow.css'
@@ -8,12 +10,14 @@ import { isHomeAssistant } from '../homeAssistant'
 
 export default function Workout({
   onSave, bests, previousByExercise, currentWorkout, workoutDraft, setWorkoutDraft, resetWorkoutDraft,
-  scheduledWorkout, startScheduledWorkout, draftIsOffSchedule
+  scheduledWorkout, startScheduledWorkout, draftIsOffSchedule, saving
 }) {
   const items = workoutDraft?.exercises || []
   const notes = workoutDraft?.notes || ''
   const recovery = workoutDraft?.recovery || 'Good'
   const workoutMode = workoutDraft?.workoutMode || 'standard'
+  const restDuration = workoutDraft?.restDuration || 90
+  const restDeadline = workoutDraft?.restDeadline || 0
 
   function updateDraft(updater) {
     setWorkoutDraft(prev => updater(prev || prefillWorkoutDraft(createWorkoutDraft(currentWorkout), previousByExercise)))
@@ -39,24 +43,56 @@ export default function Workout({
           sets[setIndex] = {
             ...sets[setIndex],
             weight: nextWeight,
-            weightEdited: true
+            weightEdited: true,
+            loggedAt: null,
+            repsBeforeLog: undefined
           }
 
           // Set 1 acts as the current working weight. Keep untouched later
           // sets in sync, while preserving any set the user changed manually.
           if (setIndex === 0) {
             for (let nextIndex = 1; nextIndex < sets.length; nextIndex += 1) {
-              if (!sets[nextIndex].weightEdited) {
+              if (!sets[nextIndex].weightEdited && !sets[nextIndex].loggedAt && !String(sets[nextIndex].reps || '').trim()) {
                 sets[nextIndex] = { ...sets[nextIndex], weight: nextWeight }
               }
             }
           }
         } else {
-          sets[setIndex] = { ...sets[setIndex], [key]: value }
+          sets[setIndex] = { ...sets[setIndex], [key]: value, loggedAt: null, repsBeforeLog: undefined }
         }
 
         return { ...item, sets }
       })
+    }))
+  }
+
+  function logSet(exerciseIndex, setIndex) {
+    updateDraft(draft => {
+      const exercise = draft.exercises[exerciseIndex]
+      if (!exercise) return draft
+      const reps = quickSetTarget(exercise, setIndex)
+      if (reps === null) return draft
+      const now = Date.now()
+      return {
+        ...draft,
+        restStartedAt: now,
+        restDeadline: now + (draft.restDuration || 90) * 1000,
+        exercises: draft.exercises.map((item, index) => index === exerciseIndex ? {
+          ...item,
+          sets: item.sets.map((set, i) => i === setIndex ? { ...set, reps, repsBeforeLog: set.reps || '', loggedAt: now } : set)
+        } : item)
+      }
+    })
+  }
+
+  function undoLog(exerciseIndex, setIndex) {
+    updateDraft(draft => ({
+      ...draft,
+      restDeadline: draft.exercises[exerciseIndex]?.sets[setIndex]?.loggedAt === draft.restStartedAt ? 0 : draft.restDeadline,
+      exercises: draft.exercises.map((item, index) => index === exerciseIndex ? {
+        ...item,
+        sets: item.sets.map((set, i) => i === setIndex ? { ...set, reps: set.repsBeforeLog ?? set.reps, loggedAt: null, repsBeforeLog: undefined } : set)
+      } : item)
     }))
   }
 
@@ -209,7 +245,7 @@ export default function Workout({
   const progress = visibleItems.length ? Math.round((completedCount / visibleItems.length) * 100) : 0
 
   return (
-    <>
+    <fieldset className="workoutEditor" disabled={saving}>
       <header className="workoutHeader">
         <div>
           <div className="eyebrow">{currentWorkout.subtitle}</div>
@@ -273,6 +309,11 @@ export default function Workout({
         <div className="workoutProgressTrack">
           <div className="workoutProgressFill" style={{ width: `${progress}%` }} />
         </div>
+        <RestTimer deadline={restDeadline} duration={restDuration}
+          onDuration={seconds => updateDraft(draft => ({ ...draft, restDuration: seconds }))}
+          onStart={() => updateDraft(draft => ({ ...draft, restStartedAt: null, restDeadline: Date.now() + (draft.restDuration || 90) * 1000 }))}
+          onStop={() => updateDraft(draft => ({ ...draft, restDeadline: 0 }))}
+          onExtend={() => updateDraft(draft => ({ ...draft, restDeadline: Math.max(Date.now(), draft.restDeadline || 0) + 15000 }))} />
       </section>
 
       <section className="workoutList">
@@ -287,6 +328,8 @@ export default function Workout({
             recovery={recovery}
             update={update}
             updateSet={updateSet}
+            logSet={logSet}
+            undoLog={undoLog}
             addSet={addSet}
             removeSet={removeSet}
             removeExercise={removeExercise}
@@ -309,13 +352,13 @@ export default function Workout({
           onChange={e => updateNotes(e.target.value)}
           placeholder="Energy, difficulty, anything awkward or too easy..."
         />
-        <button className="btn" onClick={() => onSave({ exercises: visibleItems.map(({ exercise }) => exercise), notes })}>
-          <Check size={18}/> {isHomeAssistant ? 'Finish + save workout' : 'Finish + save to cloud'}
+        <button className="btn" disabled={saving} onClick={() => onSave({ exercises: visibleItems.map(({ exercise }) => exercise), notes })}>
+          <Check size={18}/> {saving ? 'Saving workout…' : isHomeAssistant ? 'Finish + save workout' : 'Finish + save to cloud'}
         </button>
         <button className="secondaryBtn" type="button" onClick={handleReset}>
           Start this workout again
         </button>
       </section>
-    </>
+    </fieldset>
   )
 }
