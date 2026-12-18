@@ -74,6 +74,18 @@ test('serves the Home Assistant build and persists workout history', async () =>
     assert.equal(history.workouts[0].createdAt, '2026-12-02T13:00:00.000Z')
     assert.equal(getNextWorkout(history.workouts).name, 'Full Body Strength')
 
+    const original = history.workouts[0]
+    const incorrect = await send('workout/edit', { ...original, exercises: [{ ...original.exercises[0], set_1: '-1' }] })
+    assert.equal(incorrect.status, 400)
+    const corrected = { ...original, exercises: [{ ...original.exercises[0], set_1: '8' }] }
+    const edit = await send('workout/edit', corrected)
+    assert.equal(edit.status, 200)
+    const edited = await edit.json()
+    assert.equal(edited.createdAt, original.createdAt)
+    assert.equal(edited.exercises[0].set_1, '8')
+    assert.equal((await send('workout/edit', original)).status, 409)
+    assert.equal((await send('workout/edit', { ...original, id: 'missing' })).status, 404)
+
     const session = { ...workout, id: 'new-draft', date: '2026-12-08', name: 'Full Body Strength' }
     assert.equal((await send('workout', session)).status, 200)
     assert.equal((await send('workout', session)).status, 200)
@@ -83,6 +95,7 @@ test('serves the Home Assistant build and persists workout history', async () =>
     await start()
     history = await (await fetch(`${url}/api/history`)).json()
     assert.deepEqual(history.workouts.map(item => item.id), ['existing-workout', 'new-draft'])
+    assert.equal(history.workouts[0].exercises[0].set_1, '8')
     assert.deepEqual(history.body.map(item => item.weight_kg), [87.5, 87])
     assert.equal(getNextWorkout(history.workouts).name, 'Lower Body & Push')
     await stop()

@@ -110,12 +110,40 @@ export async function createApp({ databasePath, assets = defaultAssets, ingressP
   const listBody = db.prepare('SELECT payload FROM body_updates ORDER BY date, rowid')
   const insertWorkout = db.prepare('INSERT INTO workouts VALUES (?, ?, ?, ?) ON CONFLICT(id) DO NOTHING')
   const insertBody = db.prepare('INSERT INTO body_updates VALUES (?, ?, ?)')
+  const selectWorkout = db.prepare('SELECT payload FROM workouts WHERE id = ?')
+  const updateWorkout = db.prepare('UPDATE workouts SET date = ?, payload = ? WHERE id = ?')
   const history = () => ({
     workouts: listWorkouts.all().map(row => JSON.parse(row.payload)),
     body: listBody.all().map(row => JSON.parse(row.payload))
   })
   const saveWorkout = record => insertWorkout.run(record.id, record.date, record.createdAt, JSON.stringify(record))
   const saveBody = record => insertBody.run(record.id, record.update_date, JSON.stringify(record))
+
+  function editWorkout(input) {
+    if (typeof input?.id !== 'string' || !input.id) throw new RequestError('Workout ID is required.')
+    const row = selectWorkout.get(input.id)
+    if (!row) throw new RequestError('Workout no longer exists.', 404)
+    const current = JSON.parse(row.payload)
+    if ((current.updatedAt || '') !== (input.updatedAt || '')) {
+      throw new RequestError('This workout was changed elsewhere. Reload history before editing.', 409)
+    }
+    const validated = workout(input, true)
+    for (const exercise of validated.exercises) {
+      for (let number = 1; number <= 6; number++) {
+        const reps = String(exercise[`set_${number}`] ?? '').trim()
+        const weight = String(exercise[`weight_${number}`] ?? '').trim()
+        if (reps && (!/^\d+(?:\.\d+)?$/.test(reps) || !Number.isFinite(Number(reps)) || Number(reps) <= 0)) {
+          throw new RequestError('Set results must be positive numbers or blank.')
+        }
+        if (weight && !/^\d+(?:\.\d+)?\s*(kg|lb|lbs)?$/i.test(weight)) {
+          throw new RequestError('Weights must be numerical loads or blank.')
+        }
+      }
+    }
+    const record = { ...current, ...validated, createdAt: current.createdAt, updatedAt: randomUUID() }
+    updateWorkout.run(record.date, JSON.stringify(record), record.id)
+    return record
+  }
 
   function restore(backup) {
     db.exec('BEGIN IMMEDIATE')
@@ -163,7 +191,7 @@ export async function createApp({ databasePath, assets = defaultAssets, ingressP
           return response.end(file)
         }
       }
-      if (request.method === 'POST' && ['/api/workout', '/api/body', '/api/restore'].includes(path)) {
+      if (request.method === 'POST' && ['/api/workout', '/api/workout/edit', '/api/body', '/api/restore'].includes(path)) {
         const raw = await readJson(request)
         if (path === '/api/restore') {
           let backup
@@ -172,6 +200,7 @@ export async function createApp({ databasePath, assets = defaultAssets, ingressP
         }
         let payload
         try { payload = JSON.parse(raw) } catch { throw new RequestError('Invalid JSON.') }
+        if (path === '/api/workout/edit') return json(response, 200, editWorkout(payload))
         if (path === '/api/workout') saveWorkout(workout(payload))
         else saveBody(bodyUpdate(payload))
         return json(response, 200, { saved: true })

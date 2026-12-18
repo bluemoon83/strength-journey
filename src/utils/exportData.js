@@ -1,4 +1,5 @@
 import { APP_VERSION } from '../version.js'
+import { loggedSets } from './trainingReview.js'
 
 const setNumbers = [1, 2, 3, 4, 5, 6]
 
@@ -22,8 +23,8 @@ function splitWeight(value) {
   const match = text.match(/^([0-9.]+)\s*(kg|lb|lbs)?$/i)
 
   return {
-    weight: match?.[1] || text.replace(/[^0-9.]/g, ''),
-    unit: match?.[2]?.toLowerCase().replace('lbs', 'lb') || ''
+    weight: match?.[1] || '',
+    unit: match ? (match[2]?.toLowerCase().replace('lbs', 'lb') || 'kg') : ''
   }
 }
 
@@ -60,7 +61,7 @@ export function buildWorkoutSetRows(workouts) {
           exercise.weight ||
           ''
 
-        if (!reps && !storedWeight) continue
+        if (!/^\d+(?:\.\d+)?$/.test(String(reps ?? '').trim()) || Number(reps) <= 0) continue
 
         const parsed = splitWeight(storedWeight)
 
@@ -162,7 +163,7 @@ export function downloadJsonBackup({ workouts, body, bests }) {
   )
 }
 
-function calculateSummary(workouts, body, bests) {
+export function calculateSummary(workouts, body, bests) {
   const workoutRows = buildWorkoutSetRows(workouts)
   const completedSets = workoutRows.filter(row => row.set !== '')
   const totalReps = completedSets.reduce(
@@ -174,8 +175,8 @@ function calculateSummary(workouts, body, bests) {
     const weight = Number(row.weight)
     const reps = Number(row.reps_or_seconds)
 
-    if (!Number.isFinite(weight) || !Number.isFinite(reps)) return sum
-    return sum + weight * reps
+    if (!Number.isFinite(weight) || !Number.isFinite(reps) || row.exercise_type === 'timed' || row.equipment === 'Bodyweight') return sum
+    return sum + weight * (row.unit === 'lb' ? 0.45359237 : 1) * reps
   }, 0)
 
   const latestBody = [...(body || [])].sort((a, b) => {
@@ -191,9 +192,9 @@ function calculateSummary(workouts, body, bests) {
   })[0]
 
   return {
-    workoutsCompleted: (workouts || []).length,
+    workoutsCompleted: (workouts || []).filter(workout => (workout.exercises || []).some(exercise => loggedSets(exercise).length)).length,
     exercisesLogged: new Set(
-      workoutRows.map(row => row.exercise).filter(Boolean)
+      completedSets.map(row => row.exercise).filter(Boolean)
     ).size,
     completedSets: completedSets.length,
     totalRepsOrSeconds: totalReps,

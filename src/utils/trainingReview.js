@@ -25,7 +25,9 @@ const alternatives = {
   'Glute Drive Machine': ['Glutes'], 'FreeMotion Leg Extension': ['Quads'],
   'FreeMotion Triceps Extension': ['Arms'], 'Dumbbell Overhead Extension': ['Arms'],
   'Assisted Dip Machine': ['Chest', 'Arms'], 'Dumbbell Hammer Curl': ['Arms'],
-  'Biceps Curl Machine': ['Arms'], 'Cable Curl': ['Arms'], 'Dead Bug': ['Core']
+  'Biceps Curl Machine': ['Arms'], 'Cable Curl': ['Arms'], 'Dead Bug': ['Core'],
+  'Situps': ['Core'], 'Sit-ups': ['Core'], 'Press ups': ['Chest'],
+  'Calf Raise': ['Calves'], 'Calf Raise Machine': ['Calves'], 'Standing Calf Raise': ['Calves']
 }
 
 export function loggedSets(exercise) {
@@ -40,6 +42,7 @@ export function loggedSets(exercise) {
 }
 
 export function primaryGroups(name) {
+  name = String(name || '').trim()
   const groups = Object.hasOwn(alternatives, name) ? alternatives[name]
     : exerciseDetails(name || '').primaryMuscles.map(muscle => muscleMap[muscle]).filter(Boolean)
   return [...new Set(groups)]

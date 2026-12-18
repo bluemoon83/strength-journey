@@ -1,7 +1,7 @@
 import React from 'react'
 import { Check, Plus, RefreshCw } from 'lucide-react'
 import ExerciseCard from './ExerciseCard'
-import { cleanWeight, createWorkoutDraft, equipmentOptions, hasWorkoutDraftProgress } from '../utils/workout'
+import { cleanWeight, createWorkoutDraft, equipmentOptions, hasWorkoutDraftProgress, prefillWorkoutDraft, prefillExerciseWeights } from '../utils/workout'
 import { swapExercise } from '../utils/exerciseLibrary'
 import '../workoutFlow.css'
 import { isHomeAssistant } from '../homeAssistant'
@@ -16,7 +16,7 @@ export default function Workout({
   const workoutMode = workoutDraft?.workoutMode || 'standard'
 
   function updateDraft(updater) {
-    setWorkoutDraft(prev => updater(prev || createWorkoutDraft(currentWorkout)))
+    setWorkoutDraft(prev => updater(prev || prefillWorkoutDraft(createWorkoutDraft(currentWorkout), previousByExercise)))
   }
 
   function update(index, key, value) {
@@ -119,7 +119,7 @@ export default function Workout({
     updateDraft(draft => ({
       ...draft,
       exercises: draft.exercises.map((item, i) =>
-        i === index ? swapExercise(item, replacementName) : item
+        i === index ? prefillExerciseWeights(swapExercise(item, replacementName), previousByExercise[replacementName]) : item
       )
     }))
   }

@@ -119,6 +119,23 @@ export default function ExerciseCard({
               <button type="button" className="miniBtn" onClick={() => removeSet(index)}>Remove set</button>
             </div>
 
+            <div className="difficultyPicker">
+              <label>How did it feel? (optional)</label>
+              <div className="difficultyOptions">
+                {difficultyOptions.map(([value, label]) => (
+                  <button
+                    type="button"
+                    key={value}
+                    aria-pressed={exercise.difficulty === value}
+                    className={exercise.difficulty === value ? 'active' : ''}
+                    onClick={() => update(index, 'difficulty', exercise.difficulty === value ? '' : value)}
+                  >
+                    {label}
+                  </button>
+                ))}
+              </div>
+            </div>
+
             <button
               type="button"
               className="exerciseDetailsToggle"
@@ -212,21 +229,6 @@ export default function ExerciseCard({
                   )}
                 </div>
 
-                <div className="difficultyPicker">
-                  <label>How did it feel?</label>
-                  <div className="difficultyOptions">
-                    {difficultyOptions.map(([value, label]) => (
-                      <button
-                        type="button"
-                        key={value}
-                        className={exercise.difficulty === value ? 'active' : ''}
-                        onClick={() => update(index, 'difficulty', exercise.difficulty === value ? '' : value)}
-                      >
-                        {label}
-                      </button>
-                    ))}
-                  </div>
-                </div>
               </div>
             )}
 

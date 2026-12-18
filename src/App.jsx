@@ -14,8 +14,8 @@ import {
   getNextWorkout,
   getTemplateByName,
   hasWorkoutDraftProgress,
+  prefillWorkoutDraft,
   loadStoredWorkoutDraft,
-  numberFrom,
   today,
   workoutDraftKey
 } from './utils/workout'
@@ -209,30 +209,17 @@ export default function App() {
 
     for (const workout of workouts) {
       for (const exercise of workout.exercises || []) {
-        const name = exercise.exercise_name
-        const reps = [
-          exercise.set_1, exercise.set_2, exercise.set_3,
-          exercise.set_4, exercise.set_5, exercise.set_6
-        ].map(numberFrom).filter(Boolean)
-
-        const weights = [
-          exercise.weight_1, exercise.weight_2, exercise.weight_3,
-          exercise.weight_4, exercise.weight_5, exercise.weight_6
-        ]
-
-        const firstWeight = weights.find(Boolean) || exercise.weight
-        const weightNumber = numberFrom(firstWeight)
-
-        if (!name || !reps.length) continue
-
-        const bestRep = Math.max(...reps)
-        const score = (weightNumber || 1) * bestRep
-
-        if (!output[name] || score > output[name].score) {
-          output[name] = {
-            display: `${firstWeight || exercise.equipment || ''} × ${bestRep}`.trim(),
-            score,
-            weight: weightNumber || 0
+        const name = exercise.exercise_name?.trim()
+        if (!name) continue
+        for (const set of loggedSets(exercise)) {
+          const kg = set.weight === null ? 0 : set.weight * (set.unit === 'lb' ? 0.45359237 : 1)
+          const score = (kg || 1) * set.reps
+          if (!output[name] || score > output[name].score) {
+            output[name] = {
+              display: `${set.weight === null ? exercise.equipment || '' : `${set.weight} ${set.unit}`} × ${set.reps}`.trim(),
+              score,
+              weight: kg
+            }
           }
         }
       }
@@ -242,11 +229,11 @@ export default function App() {
   }, [workouts])
 
   const previousByExercise = useMemo(() => {
-    const output = {}
+    const output = Object.create(null)
 
     for (const workout of [...workouts].reverse()) {
       for (const exercise of workout.exercises || []) {
-        const name = exercise.exercise_name
+        const name = exercise.exercise_name?.trim()
         if (!name || output[name] || !loggedSets(exercise).length) continue
 
         output[name] = {
@@ -261,21 +248,23 @@ export default function App() {
     return output
   }, [workouts])
 
+  useEffect(() => {
+    if (cloudState.status !== 'connected') return
+    setWorkoutDraft(draft => draft && !hasWorkoutDraftProgress(draft)
+      ? prefillWorkoutDraft(draft, previousByExercise) : draft)
+  }, [cloudState.status, previousByExercise])
+
   const exerciseProgress = useMemo(() => {
     const output = {}
 
     for (const workout of workouts) {
       for (const exercise of workout.exercises || []) {
-        const name = exercise.exercise_name
+        const name = exercise.exercise_name?.trim()
         if (!name) continue
 
-        const weights = [
-          exercise.weight_1, exercise.weight_2, exercise.weight_3,
-          exercise.weight_4, exercise.weight_5, exercise.weight_6,
-          exercise.weight
-        ]
-          .map(numberFrom)
-          .filter(value => Number.isFinite(value) && value > 0)
+        const weights = loggedSets(exercise)
+          .filter(set => set.weight > 0)
+          .map(set => set.weight * (set.unit === 'lb' ? 0.45359237 : 1))
 
         if (!weights.length) continue
 
@@ -327,13 +316,21 @@ export default function App() {
   }
 
   function resetWorkoutDraft() {
-    const freshDraft = createWorkoutDraft(nextWorkout, latestWorkout?.id || null)
+    const freshDraft = prefillWorkoutDraft(createWorkoutDraft(nextWorkout, latestWorkout?.id || null), previousByExercise)
     setWorkoutDraft(freshDraft)
     localStorage.setItem(workoutDraftKey, JSON.stringify(freshDraft))
   }
 
   function startScheduledWorkout() {
-    setWorkoutDraft(createWorkoutDraft(nextWorkout, latestWorkout?.id || null))
+    setWorkoutDraft(prefillWorkoutDraft(createWorkoutDraft(nextWorkout, latestWorkout?.id || null), previousByExercise))
+  }
+
+  async function editWorkout(workout) {
+    const result = await requestHomeAssistant('workout/edit', workout)
+    setWorkouts(previous => previous.map(item => item.id === result.id ? result : item)
+      .sort((a, b) => a.date.localeCompare(b.date) || String(a.createdAt || '').localeCompare(String(b.createdAt || ''))))
+    await loadCloudData()
+    return result
   }
 
   async function saveBody(weight, waist) {
@@ -419,7 +416,7 @@ export default function App() {
           />
         )}
 
-        {tab === 'history' && <History workouts={workouts} />}
+        {tab === 'history' && <History workouts={workouts} onEdit={isHomeAssistant ? editWorkout : undefined} />}
 
         {tab === 'progress' && (
           <Progress

@@ -38,7 +38,7 @@ export default function Progress({
       <section className="card">
         <h2>Exercise progress</h2>
         <p className="muted">
-          Select any weighted exercise to see the highest weight recorded in each workout.
+          Select any weighted exercise to see the highest completed-set weight in each workout (kg).
         </p>
 
         {exerciseNames.length > 0 ? (

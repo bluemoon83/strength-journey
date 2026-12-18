@@ -1,11 +1,13 @@
 import React, { useMemo, useState } from 'react'
 import { ChevronDown, ChevronUp, Search } from 'lucide-react'
 import { formatHistoryExercise } from '../utils/workout'
+import WorkoutHistoryEditor from './WorkoutHistoryEditor'
 
-export default function History({ workouts }) {
+export default function History({ workouts, onEdit }) {
   const [query, setQuery] = useState('')
   const [workoutName, setWorkoutName] = useState('All workouts')
   const [expandedId, setExpandedId] = useState(null)
+  const [editing, setEditing] = useState(null)
 
   const workoutNames = useMemo(
     () => [...new Set(workouts.map(workout => workout.name).filter(Boolean))].sort(),
@@ -27,6 +29,13 @@ export default function History({ workouts }) {
         ].some(value => String(value || '').toLowerCase().includes(search))
       })
   }, [query, workoutName, workouts])
+
+  if (editing) return (
+    <section className="card">
+      <WorkoutHistoryEditor workout={editing} onCancel={() => setEditing(null)}
+        onSave={async updated => { await onEdit(updated); setEditing(null) }} />
+    </section>
+  )
 
   return (
     <>
@@ -84,6 +93,7 @@ export default function History({ workouts }) {
                   </div>
                 ))}
                 {workout.notes && <p className="historyNotes">{workout.notes}</p>}
+                {onEdit && workout.id && !editing && <button className="secondaryBtn" type="button" onClick={() => setEditing(workout)}>Edit workout</button>}
               </div>
             )}
           </article>

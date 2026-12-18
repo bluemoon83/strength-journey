@@ -1,4 +1,5 @@
 import { workoutTemplates } from '../seed.js'
+import { loggedSets } from './trainingReview.js'
 
 export const equipmentOptions = ['Machine', 'Dumbbells', 'Cable', 'Bodyweight']
 export const weightUnitOptions = ['kg', 'lb']
@@ -134,9 +135,35 @@ export function hasWorkoutDraftProgress(draft) {
   return (draft.exercises || []).some(exercise =>
     exercise.isComplete ||
     exercise.isExtra ||
+    exercise.isSwap ||
     exercise.difficulty ||
-    (exercise.sets || []).some(set => String(set.reps || '').trim())
+    (exercise.sets || []).some(set => set.weightEdited || String(set.reps || '').trim())
   )
+}
+
+export function prefillExerciseWeights(exercise, previous) {
+  if (!previous || exercise.equipment === 'Bodyweight' ||
+      !previous.equipment || previous.equipment !== exercise.equipment) return exercise
+  const completed = loggedSets(previous)
+  const unit = exercise.weightUnit || 'kg'
+  const weights = completed.filter(set => set.weight > 0 && set.unit === unit)
+  if (!weights.length || weights.length !== completed.length) return exercise
+  const working = weights[0].weight
+  return {
+    ...exercise,
+    sets: exercise.sets.map((set, index) => {
+      if (set.weightEdited || String(set.reps || '').trim()) return set
+      const weight = weights[index]?.weight ?? working
+      return { ...set, weight: String(weight), weightEdited: false }
+    })
+  }
+}
+
+export function prefillWorkoutDraft(draft, previousByExercise) {
+  return {
+    ...draft,
+    exercises: draft.exercises.map(exercise => prefillExerciseWeights(exercise, previousByExercise[exercise.name]))
+  }
 }
 
 export function summariseSets(exercise) {
